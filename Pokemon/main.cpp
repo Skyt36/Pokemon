@@ -3,6 +3,7 @@
 #include <locale>
 #include <cmath>
 #include <vector>
+#include "Game.h"
 
 using namespace std;
 
@@ -54,22 +55,11 @@ int main() {
 
     float moveSpeed = 8.0f;
 
-    // шрифты
-    Font font = LoadFontEx("resources/arial.ttf", 32, 0, 0);
-    SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
-
-    // задача текстур
-    Texture2D playerTexture = LoadTexture("resources/player.png");
-    Texture2D obstacleTexture = LoadTexture("resources/obstacle.png");
-    Texture2D restBut = LoadTexture("resources/restart.png");
-    Texture2D extBut = LoadTexture("resources/exit.png");
-
     // звук
     InitAudioDevice();
-    // загрузка звука
-    Sound moveSound = LoadSound("resources/move.wav");
-    Sound winSound = LoadSound("resources/win.wav");
-    Sound hitSound = LoadSound("resources/hit.wav");
+
+    ResourceManager::Load();
+    
 
     // стенки
     vector<Vector2> forbiddenCells = { {2, 2}, {4, 5} };
@@ -109,16 +99,16 @@ int main() {
             }
             else {
                 // звук врезания в стенку
-                PlaySound(hitSound);
+                PlaySound(ResourceManager::GetSound("hit"));
             }
 
             if (moved) {
                 // звук движения
-                PlaySound(moveSound);
+                PlaySound(ResourceManager::GetSound("move"));
             }
 
             if (targetPos.x == boardSize - 1 && targetPos.y == boardSize - 1 && !playedWinSound) {
-                PlaySound(winSound);
+                PlaySound(ResourceManager::GetSound("win"));
                 playedWinSound = true;
                 current = GAME_OVER;
 
@@ -150,19 +140,13 @@ int main() {
                     color = forbiddenColor;
                 }
 
-                /*Рисует прямоугольник с указанными координатами, шириной и высотой.
-                Параметры:
-                int x – координата X верхнего левого угла.
-                int y – координата Y верхнего левого угла.
-                int width – ширина прямоугольника.
-                int height – высота прямоугольника.
-                Color color – цвет прямоугольника.*/
                 DrawRectangle(col * cellSize, row * cellSize, cellSize, cellSize, color);
 
                 if (isForbiddenCell(col, row, forbiddenCells)) {
+                    Texture2D texture = ResourceManager::GetTexture("obstacle");
                     DrawTexturePro(
-                        obstacleTexture,
-                        { 0, 0, (float)obstacleTexture.width, (float)obstacleTexture.height },
+                        texture,
+                        { 0, 0, (float)texture.width, (float)texture.height },
             {
               (float)col * cellSize,
               (float)row * cellSize,
@@ -179,29 +163,12 @@ int main() {
             DrawLine(0, i * cellSize, screenWidth, i * cellSize, BLACK);
         }
 
-        // орисовка персонажа кружок
-        /*
-        DrawCircle(
-          actualPos.x * cellSize + cellSize / 2,
-          actualPos.y * cellSize + cellSize / 2,
-          cellSize / 2 - 10,
-          playerColor);
-        */
-
         if (current == GAME_PLAYING) {
-            /*
-            Рисует текстуру с настройками масштабирования, поворота и точки опоры
-              Параметры:
-              texture  - текстура (Texture2D)
-              source   - область исходной текстуры (Rectangle)
-              dest     - целевой прямоугольник на экране (Rectangle)
-              origin   - точка вращения (Vector2)
-              rotation - угол поворота в градусах (float)
-              tint     - цвет оттенка (Color)
-            */
+            Texture2D texture = ResourceManager::GetTexture("player");
             DrawTexturePro(
-                playerTexture,
-                { 0, 0, (float)playerTexture.width, (float)playerTexture.height },
+
+                texture,
+                { 0, 0, (float)texture.width, (float)texture.height },
         {
           actualPos.x * cellSize,
           actualPos.y * cellSize,
@@ -211,49 +178,23 @@ int main() {
                 { 0, 0 }, 0.0f, WHITE);
         }
 
-
-
-        /*
-        Рисует текст на экране с указанными параметрами
-       Текст для отрисовки (const char*)
-       Позиция X верхнего левого угла (int)
-       Позиция Y верхнего левого угла (int)
-       Размер шрифта в пикселях (int)
-       Цвет текста (Color)
-       */
-       /*
-        TextFormat Форматирует текст
-        Пример:
-        Текст (char*)
-        Координаты по х (int)
-        Координаты по y (const char*)
-        Аргументы для подстановки (...)
-
-        Возвращает указатель на буфер
-        */
         DrawText(TextFormat("Position: [%d, %d]", (int)targetPos.x,
             (int)targetPos.y), 10, 10, 20, BLACK);
 
 
         if (current == GAME_OVER) {
             DrawRectangle(0, 0, screenWidth, screenWidth, ColorAlpha(BLACK, 0.5f));
-            /*
-            Рисует текст с дополнительными параметрами форматирования
-             Шрифт для отрисовки (Font)
-             Текст для вывода (const char*)
-             Позиция текста (Vector2)
-             Размер шрифта (float)
-             Межсимвольный интервал (float)
-             Цвет текста (Color)
-             */
+
+            Font font = ResourceManager::GetFont("font");
             DrawTextEx(font, "Win!!!", { screenWidth / 2 -
               MeasureTextEx(font, "WIN!!!", 50, 2).x / 2, 200 }, 50, 2, GREEN);
 
             Rectangle restB = { screenWidth / 2 - 150, 300, 300, 80 };
 
+            Texture2D texture = ResourceManager::GetTexture("rest");
             DrawTexturePro(
-                restBut,
-                { 0, 0, (float)restBut.width, (float)restBut.height },
+                texture,
+                { 0, 0, (float)texture.width, (float)texture.height },
                 restB,
                 { 0, 0 },
                 0.0f,
@@ -261,10 +202,11 @@ int main() {
             );
 
             Rectangle extB = { screenWidth / 2 - 150, 400, 300, 80 };
+            texture = ResourceManager::GetTexture("ext");
 
             DrawTexturePro(
-                extBut,
-                { 0, 0, (float)extBut.width, (float)extBut.height },
+                texture,
+                { 0, 0, (float)texture.width, (float)texture.height },
                 extB,
                 { 0, 0 },
                 0.0f,
@@ -290,11 +232,7 @@ int main() {
 
     }
 
-    // очистка
-    UnloadSound(moveSound);
-    UnloadSound(winSound);
-    UnloadSound(hitSound);
-    UnloadFont(font);
+    ResourceManager::Unload();
 
     // закрытие
     CloseAudioDevice();
